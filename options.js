@@ -6,6 +6,7 @@
   let currentActivePromptId = null;
   let currentAiService = GG_CONSTANTS.AI_SERVICES.GEMINI;
   let editingPromptId = null;
+  const NEW_PROMPT_ID = "__NEW__";
 
   const keys = {
     AI_SERVICE: GG_CONSTANTS.STORAGE_KEYS.AI_SERVICE,
@@ -84,7 +85,9 @@
       container.innerHTML = "";
 
       const presets = (typeof GG_PROMPTS !== "undefined" && GG_PROMPTS.PRESETS) ? GG_PROMPTS.PRESETS : [];
-      const displayList = presets.map(p => {
+      const presetIds = new Set(presets.map(p => p.id));
+
+      const presetList = presets.map(p => {
         const custom = customPrompts[p.id];
         const isModified = custom && typeof custom === 'object' && (
           (custom.content !== undefined && custom.content !== p.content) ||
@@ -96,9 +99,24 @@
           name: (custom && custom.name) ? custom.name : p.name,
           description: (custom && custom.description) ? custom.description : p.description,
           isModified, 
+          isCustom: false,
           isActive: p.id === currentActivePromptId 
         };
       });
+
+      const customList = Object.entries(customPrompts)
+        .filter(([id, item]) => !presetIds.has(id) && item && typeof item === "object" && item.content)
+        .map(([id, item]) => ({
+          id,
+          name: item.name || "名称未設定プロンプト",
+          description: item.description || "",
+          content: item.content,
+          isModified: false,
+          isCustom: true,
+          isActive: id === currentActivePromptId
+        }));
+
+      const displayList = [...presetList, ...customList];
 
       if (displayList.length === 0) {
         container.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted);">プロンプトが見つかりません。</div>';
@@ -112,7 +130,8 @@
 
         const infoDiv = document.createElement("div");
         infoDiv.className = "map-info";
-        infoDiv.innerHTML = `<div class="map-name">${escapeHTML(p.name)}${p.isModified ? " (編集済み)" : ""}${p.isActive ? ' <span class="map-active-badge">使用中</span>' : ""}</div><div class="map-url">${escapeHTML(p.description)}</div>`;
+        const statusSuffix = p.isCustom ? " (カスタム)" : (p.isModified ? " (編集済み)" : "");
+        infoDiv.innerHTML = `<div class="map-name">${escapeHTML(p.name)}${statusSuffix}${p.isActive ? ' <span class="map-active-badge">使用中</span>' : ""}</div><div class="map-url">${escapeHTML(p.description)}</div>`;
         
         const actionsDiv = document.createElement("div");
         actionsDiv.className = "actions";
@@ -129,7 +148,12 @@
         editBtn.onclick = () => UIHandler.openEditForm(p.id);
         actionsDiv.appendChild(editBtn);
 
-        if (p.isModified) {
+        if (p.isCustom) {
+          const deleteBtn = document.createElement("button");
+          deleteBtn.className = "btn-danger btn-sm"; deleteBtn.textContent = "削除";
+          deleteBtn.onclick = () => deleteCustomPrompt(p.id);
+          actionsDiv.appendChild(deleteBtn);
+        } else if (p.isModified) {
           const resetBtn = document.createElement("button");
           resetBtn.className = "btn-danger btn-sm"; resetBtn.textContent = "初期化";
           resetBtn.onclick = () => resetPrompt(p.id);
@@ -173,15 +197,38 @@
     },
 
     openEditForm(id) {
-      if (!id || id.toString().startsWith("map-")) return;
-      editingPromptId = id;
+      if (id === null || id === undefined) {
+        editingPromptId = NEW_PROMPT_ID;
+        elements.formTitle.innerText = "新しいプロンプトを追加";
+        elements.editPromptName.value = "";
+        elements.editPromptDesc.value = "";
+        elements.editPromptContent.value = "";
+        elements.promptEditForm.style.display = "block";
+        elements.promptEditForm.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+
+      if (id.toString().startsWith("map-")) return;
       const preset = (typeof GG_PROMPTS !== "undefined" ? GG_PROMPTS.PRESETS : []).find(p => p.id === id);
-      if (!preset) return;
-      const custom = customPrompts[id] || {};
-      elements.formTitle.innerText = `${preset.name} を編集`;
-      elements.editPromptName.value = custom.name || preset.name;
-      elements.editPromptDesc.value = custom.description || preset.description;
-      elements.editPromptContent.value = custom.content || preset.content;
+      const custom = customPrompts[id];
+
+      if (preset) {
+        editingPromptId = id;
+        const override = custom || {};
+        elements.formTitle.innerText = `${override.name || preset.name} を編集`;
+        elements.editPromptName.value = override.name || preset.name;
+        elements.editPromptDesc.value = override.description !== undefined ? override.description : preset.description;
+        elements.editPromptContent.value = override.content || preset.content;
+      } else if (custom && typeof custom === "object") {
+        editingPromptId = id;
+        elements.formTitle.innerText = `${custom.name || "カスタムプロンプト"} を編集`;
+        elements.editPromptName.value = custom.name || "";
+        elements.editPromptDesc.value = custom.description || "";
+        elements.editPromptContent.value = custom.content || "";
+      } else {
+        return;
+      }
+
       elements.promptEditForm.style.display = "block";
       elements.promptEditForm.scrollIntoView({ behavior: "smooth" });
     },
@@ -464,7 +511,8 @@
       return;
     }
 
-    customPrompts[editingPromptId] = {
+    const targetId = editingPromptId === NEW_PROMPT_ID ? `custom-${Date.now()}` : editingPromptId;
+    customPrompts[targetId] = {
       name: name,
       description: description,
       content: content
@@ -473,6 +521,27 @@
     UIHandler.renderPrompts();
     UIHandler.closeEditForm();
     saveAllSettings();
+  }
+
+  function deleteCustomPrompt(id) {
+    const target = customPrompts[id];
+    const targetName = (target && target.name) ? `「${target.name}」` : "このプロンプト";
+    ModalHandler.confirm(
+      "プロンプトの削除",
+      `${targetName}を削除しますか？`,
+      () => {
+        delete customPrompts[id];
+        if (currentActivePromptId === id) {
+          const presets = (typeof GG_PROMPTS !== "undefined" && GG_PROMPTS.PRESETS) ? GG_PROMPTS.PRESETS : [];
+          currentActivePromptId = presets.length > 0 ? presets[0].id : null;
+        }
+        if (editingPromptId === id) {
+          UIHandler.closeEditForm();
+        }
+        UIHandler.renderPrompts();
+        saveAllSettings();
+      }
+    );
   }
 
   function resetPrompt(id) {
@@ -534,6 +603,12 @@
         // オブジェクトの中身を全削除（参照を壊さない）
         for (let key in customPrompts) {
           delete customPrompts[key];
+        }
+
+        // 選択中プロンプトがカスタムだった場合は初期プリセットへ戻す
+        const presets = (typeof GG_PROMPTS !== "undefined" && GG_PROMPTS.PRESETS) ? GG_PROMPTS.PRESETS : [];
+        if (!presets.some(p => p.id === currentActivePromptId)) {
+          currentActivePromptId = presets.length > 0 ? presets[0].id : null;
         }
         
         Debugger.log("resetAllPrompts: customPrompts cleared", customPrompts);

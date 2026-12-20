@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GGAdviser",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Geoguessr プレイ向けの AI コーチングアシスタント。プレイ結果を分析し、Gemini / Claude / ChatGPT と連携して場所特定のアドバイスを提供します。",
   "host_permissions": [
     "https://gemini.google.com/*",

@@ -96,10 +96,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const activePromptId = res[keys.ACTIVE_PROMPT_ID] || (GG_PROMPTS.PRESETS.length > 0 ? GG_PROMPTS.PRESETS[0].id : null);
     const customPrompts = res[keys.PROMPTS_CUSTOM] || {};
     const presets = GG_PROMPTS.PRESETS || [];
+    const presetIds = new Set(presets.map(p => p.id));
+
+    const customEntries = Object.entries(customPrompts)
+      .filter(([id, item]) => !presetIds.has(id) && item && typeof item === "object" && item.content)
+      .map(([id, item]) => ({ id, name: item.name || "名称未設定プロンプト" }));
 
     promptSelect.innerHTML = "";
 
-    if (presets.length === 0) {
+    if (presets.length === 0 && customEntries.length === 0) {
       const option = document.createElement("option");
       option.value = "";
       option.disabled = true;
@@ -119,6 +124,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       option.textContent = (custom && custom.name) ? custom.name : p.name;
       
       if (p.id === activePromptId) {
+        option.selected = true;
+      }
+      promptSelect.appendChild(option);
+    });
+
+    customEntries.forEach(c => {
+      const option = document.createElement("option");
+      option.value = c.id;
+      option.textContent = c.name;
+      if (c.id === activePromptId) {
         option.selected = true;
       }
       promptSelect.appendChild(option);

@@ -187,22 +187,32 @@ if (!window.location.hostname.includes("geoguessr.com")) {
       );
 
       chrome.storage.local.get(
-        [GG_CONSTANTS.STORAGE_KEYS.ACTIVE_PROMPT_ID],
+        [
+          GG_CONSTANTS.STORAGE_KEYS.ACTIVE_PROMPT_ID,
+          GG_CONSTANTS.STORAGE_KEYS.PROMPTS_CUSTOM,
+        ],
         (res) => {
           let template = "";
           const activeId = res[GG_CONSTANTS.STORAGE_KEYS.ACTIVE_PROMPT_ID];
+          const customPrompts = res[GG_CONSTANTS.STORAGE_KEYS.PROMPTS_CUSTOM] || {};
+          const presets = (typeof GG_PROMPTS !== "undefined" && GG_PROMPTS.PRESETS) ? GG_PROMPTS.PRESETS : [];
 
-          // ストレージから取得したプロンプトIDに基づいてテンプレートを検索
-          if (activeId && typeof GG_PROMPTS !== "undefined" && GG_PROMPTS.PRESETS) {
-            const preset = GG_PROMPTS.PRESETS.find(p => p.id === activeId);
-            if (preset) {
-              template = preset.content;
+          // カスタムプロンプトを優先し、なければプリセットから検索
+          if (activeId) {
+            const custom = customPrompts[activeId];
+            if (custom && custom.content) {
+              template = custom.content;
+            } else {
+              const preset = presets.find(p => p.id === activeId);
+              if (preset) {
+                template = preset.content;
+              }
             }
           }
 
-          // IDに紐づくプリセットが見つからない場合はデフォルトプロンプトを使用
-          if (!template) {
-            template = (typeof GG_PROMPTS !== "undefined" ? GG_PROMPTS.DEFAULT : "");
+          // 見つからない場合は先頭プリセットへフォールバック
+          if (!template && presets.length > 0) {
+            template = presets[0].content;
           }
 
           data.promptTemplate = template;
