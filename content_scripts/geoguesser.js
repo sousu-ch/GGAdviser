@@ -64,7 +64,7 @@ if (!window.location.hostname.includes("geoguessr.com")) {
       
       const roundElements = summaryItems.filter(
         (el) =>
-          (el.className.includes("playedRound__") || el.className.includes("roundCard__")) &&
+          (el.className.includes("playedRound__") || el.className.includes("roundCard__") || /(^|\s)_roundCard_/.test(el.className)) &&
           !el.className.includes("playedRounds"),
       );
 
@@ -77,8 +77,8 @@ if (!window.location.hostname.includes("geoguessr.com")) {
       // 列は [ラウンド1..N, トータル] の順に並び、末尾がトータル列。
       // selectedColumn の clickable 列内での位置が、そのまま0始まりのラウンドインデックス。
       // 旧実装は英語 "Round N" テキストに依存していたため、日本語等で判定に失敗していた。
-      const resultItems = Array.from(document.querySelectorAll('[class*="coordinate-results_clickableColumn"]'));
-      const resultSelected = document.querySelector('[class*="coordinate-results_selectedColumn"]');
+      const resultItems = Array.from(document.querySelectorAll('[class*="coordinate-results_clickableColumn"], [class*="_clickableColumn_"]'));
+      const resultSelected = document.querySelector('[class*="coordinate-results_selectedColumn"], [class*="_selectedColumn_"]');
 
       if (resultItems.length > 0 && resultSelected) {
           const roundColCount = resultItems.length - 1; // 末尾はトータル列
@@ -290,6 +290,9 @@ if (!window.location.hostname.includes("geoguessr.com")) {
       e.preventDefault();
       e.stopPropagation();
 
+      // ラウンド未選択で無効表示中のボタンは何もしない
+      if (btn.getAttribute("aria-disabled") === "true") return;
+
       const span = btn.querySelector("span") || btn;
       const originalHTML = btn.innerHTML;
 
@@ -339,28 +342,69 @@ if (!window.location.hostname.includes("geoguessr.com")) {
     const analyzeBtn = document.createElement("button");
     analyzeBtn.id = GG_CONSTANTS.SELECTORS.ANALYZE_BTN_ID;
     analyzeBtn.type = "button";
-    analyzeBtn.className = "tabs_trigger__KOf2y gg-map-making-tab-btn";
+    // CSS Modules のハッシュは GeoGuessr のデプロイで変わるため、既存タブから実クラス名を取得する。
+    // 取得できない場合は従来の値にフォールバックする。
+    const refTab = buttonContainer.querySelector("button");
+    const pickClass = (el, key, fallback) =>
+      (el && Array.from(el.classList).find((c) => c.includes(key))) || fallback;
+    const triggerCls = pickClass(refTab, "_trigger_", "tabs_trigger__KOf2y");
+    const fullCls = pickClass(
+      refTab?.querySelector('[class*="tabLabelFull"]'),
+      "tabLabelFull",
+      "duel-breakdown_tabLabelFull__jFgO_",
+    );
+    const shortCls = pickClass(
+      refTab?.querySelector('[class*="tabLabelShort"]'),
+      "tabLabelShort",
+      "duel-breakdown_tabLabelShort__tfiLz",
+    );
+
+    analyzeBtn.className = `${triggerCls} gg-map-making-tab-btn`;
 
     analyzeBtn.innerHTML = `
       <span>
         <span class="gg-map-making-icon"></span>
-        <span class="duel-breakdown_tabLabelFull__jFgO_">Map Making App</span>
-        <span class="duel-breakdown_tabLabelShort__tfiLz">MAP</span>
+        <span class="${fullCls}">Map Making App</span>
+        <span class="${shortCls}">MAP</span>
       </span>
     `;
 
     buttonContainer.appendChild(analyzeBtn);
   }
 
+  const RESULT_LABEL_READY = "Map Making App";
+  const RESULT_LABEL_NEEDS_ROUND = "Select a round";
+
+  /**
+   * Result画面のボタンを、ラウンド選択の有無に合わせて更新する。
+   * TOTAL 列が選択されている間は無効表示にし、押す前に理由が分かるようにする。
+   * 処理中の表示("分析中..." 等)は上書きしない。
+   */
+  function updateResultButtonState(btn) {
+    const label = btn.querySelector("span");
+    if (!label) return;
+    const current = label.textContent;
+    if (current !== RESULT_LABEL_READY && current !== RESULT_LABEL_NEEDS_ROUND) return;
+
+    const ready = getSelectedRoundIndex() !== null;
+    const next = ready ? RESULT_LABEL_READY : RESULT_LABEL_NEEDS_ROUND;
+    if (current !== next) label.textContent = next;
+    btn.setAttribute("aria-disabled", String(!ready));
+  }
+
   /**
    * Result画面（最終結果ページ）に ANALYZE ボタンを挿入する。
    */
   function injectResultButton() {
-    const card = document.querySelector('.info-card_card__y3eBq');
+    const card = document.querySelector('[class*="info-card_card__"], [class*="_gameInfo_"] [class*="_card_"]');
     if (!card) return;
 
     const btnId = "gg-analyze-btn-result-v2";
-    if (document.getElementById(btnId)) return;
+    const existing = document.getElementById(btnId);
+    if (existing) {
+      updateResultButtonState(existing);
+      return;
+    }
 
     const container = card.parentElement;
     if (!container) return;
@@ -371,9 +415,10 @@ if (!window.location.hostname.includes("geoguessr.com")) {
     analyzeBtn.className = "gg-map-making-btn gg-btn-result";
 
     const label = document.createElement("span");
-    label.innerText = "Map Making App";
+    label.innerText = RESULT_LABEL_READY;
 
     analyzeBtn.appendChild(label);
+    updateResultButtonState(analyzeBtn);
 
     // クリック処理は下部のグローバル委譲リスナー（[id^='gg-analyze-btn']）が担当する。
     container.appendChild(analyzeBtn);

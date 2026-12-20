@@ -11,7 +11,7 @@ a.gg-map-making-btn {
   border: 1px solid rgba(255, 255, 255, 0.8) !important;
   border-radius: 60rem !important;
   color: oklch(0.999994 0.0000497986 23.7884) !important;
-  font-family: ggFont, "Neo Sans", sans-serif !important;
+  font-family: GeoGuessr, source-han-sans-cjk-ja, sans-serif !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
   letter-spacing: normal !important;
@@ -27,9 +27,9 @@ a.gg-map-making-btn {
   text-decoration: none !important;
 }
 
-/* 本家同様、テキスト部分に傾斜(oblique)を適用するための設定 */
+/* 本家同様、テキスト部分に傾斜(italic)を適用するための設定 */
 .gg-map-making-btn span {
-  font-style: oblique !important;
+  font-style: italic !important;
   font-weight: 700 !important;
 }
 
@@ -42,6 +42,14 @@ a.gg-map-making-btn {
 .gg-map-making-btn:active {
   transform: scale(0.98) !important;
   transition: transform 0.05s ease-out !important;
+}
+
+/* ラウンド未選択(結果ページで TOTAL 列選択中)の無効表示 */
+.gg-map-making-btn[aria-disabled="true"] {
+  opacity: 0.5 !important;
+  cursor: default !important;
+  transform: none !important;
+  background-color: transparent !important;
 }
 
 /* ページ別サイズ補正 */
@@ -70,8 +78,9 @@ a.gg-map-making-btn {
    ============================================================ */
 
 button.gg-map-making-tab-btn {
-  border: 1px dashed #f5a623 !important;
-  color: #f5a623 !important;
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  border-radius: 3.5px !important;
+  color: #fff !important;
   margin-left: 10px !important;
   padding: 0 12px !important;
   display: inline-flex !important;
@@ -82,7 +91,7 @@ button.gg-map-making-tab-btn {
 }
 
 button.gg-map-making-tab-btn:hover {
-  background-color: rgba(245, 166, 35, 0.1) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 /* アイコン制御 (SVGマスク使用) */
@@ -92,14 +101,14 @@ button.gg-map-making-tab-btn:hover {
   height: 16px !important;
   background-color: #f5a623 !important;
   margin-right: 6px !important;
-  mask: url(/_next/static/media/view-location.420319a4.svg) no-repeat center !important;
-  -webkit-mask: url(/_next/static/media/view-location.420319a4.svg) no-repeat center !important;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%222%22%20stroke-linejoin=%22round%22%20stroke-linecap=%22round%22%3E%3Cpath%20d=%22M1%206%20L8%203.5%20L16%206%20L23%203.5%20V18%20L16%2020.5%20L8%2018%20L1%2020.5%20Z%22/%3E%3Cpath%20d=%22M8%203.5%20V18%22/%3E%3Cpath%20d=%22M16%206%20V20.5%22/%3E%3Cpath%20d=%22M19%2013%20C16.5%2010%2016.5%208.8%2016.5%207.8%20A2.5%202.5%200%201%201%2021.5%207.8%20C21.5%208.8%2021.5%2010%2019%2013%20Z%22/%3E%3Ccircle%20cx=%2219%22%20cy=%227.8%22%20r=%220.9%22/%3E%3C/svg%3E") no-repeat center / 100% 100% !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%222%22%20stroke-linejoin=%22round%22%20stroke-linecap=%22round%22%3E%3Cpath%20d=%22M1%206%20L8%203.5%20L16%206%20L23%203.5%20V18%20L16%2020.5%20L8%2018%20L1%2020.5%20Z%22/%3E%3Cpath%20d=%22M8%203.5%20V18%22/%3E%3Cpath%20d=%22M16%206%20V20.5%22/%3E%3Cpath%20d=%22M19%2013%20C16.5%2010%2016.5%208.8%2016.5%207.8%20A2.5%202.5%200%201%201%2021.5%207.8%20C21.5%208.8%2021.5%2010%2019%2013%20Z%22/%3E%3Ccircle%20cx=%2219%22%20cy=%227.8%22%20r=%220.9%22/%3E%3C/svg%3E") no-repeat center / 100% 100% !important;
   vertical-align: middle !important;
 }
 
-/* 本家同様、テキスト部分に傾斜(oblique)を適用 */
+/* 本家同様、テキスト部分に傾斜(italic)を適用 */
 .gg-map-making-tab-btn span {
-  font-style: oblique !important;
+  font-style: italic !important;
   font-weight: 700 !important;
 }
 

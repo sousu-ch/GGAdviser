@@ -7,10 +7,10 @@
 (typeof self !== 'undefined' ? self : window).GG_CONSTANTS = {
     SELECTORS: {
         // Geoguessr UI
-        ROUND_ITEM: '[class*="game-summary_playedRound"], [class*="duel-breakdown_roundCard"]',
+        ROUND_ITEM: '[class*="game-summary_playedRound"], [class*="duel-breakdown_roundCard"], [class*="_roundCard_"]',
         ANALYZE_BTN_ID: 'gg-analyze-btn',
         NEXT_DATA_ID: '__NEXT_DATA__',
-        SELECTED_ROUND: '[class*="game-summary_selectedRound"], [class*="duel-breakdown_selectedRound"]',
+        SELECTED_ROUND: '[class*="game-summary_selectedRound"], [class*="duel-breakdown_selectedRound"], [class*="_selectedRound_"]',
         
         // Map-making.app UI
         MAP_APP_WRAPPER: '.page-map-editor',
